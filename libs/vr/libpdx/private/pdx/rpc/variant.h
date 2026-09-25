@@ -292,15 +292,15 @@ union Union<First, Rest...> {
 
   template <typename T>
   T& get(TypeTag<T>) {
-    return rest_.template get(TypeTag<T>{});
+    return rest_.get(TypeTag<T>{});
   }
   template <typename T>
   const T& get(TypeTag<T>) const {
-    return rest_.template get(TypeTag<T>{});
+    return rest_.get(TypeTag<T>{});
   }
   template <typename T>
   constexpr std::int32_t index(TypeTag<T>) const {
-    return 1 + rest_.template index(TypeTag<T>{});
+    return 1 + rest_.index(TypeTag<T>{});
   }
 
   template <typename... Args>
@@ -311,7 +311,7 @@ union Union<First, Rest...> {
   template <typename T, typename... Args>
   std::int32_t Construct(TypeTag<T>, Args&&... args) {
     return 1 +
-           rest_.template Construct(TypeTag<T>{}, std::forward<Args>(args)...);
+           rest_.Construct(TypeTag<T>{}, std::forward<Args>(args)...);
   }
 
   template <typename... Args>
@@ -323,7 +323,7 @@ union Union<First, Rest...> {
   template <typename... Args>
   EnableIfNotConstructible<std::int32_t, First, Args...> Construct(
       Args&&... args) {
-    return 1 + rest_.template Construct(std::forward<Args>(args)...);
+    return 1 + rest_.Construct(std::forward<Args>(args)...);
   }
 
   void Destruct(std::int32_t target_index) {
@@ -546,7 +546,7 @@ class Variant {
   template <typename T>
   constexpr std::int32_t index_of() const {
     static_assert(HasType<T>::value, "T is not an element type of Variant.");
-    return value_.template index(DecayedTypeTag<T>{});
+    return value_.index(DecayedTypeTag<T>{});
   }
 
   // Returns the index of the active type. If the Variant is empty -1 is
@@ -568,28 +568,28 @@ class Variant {
   template <typename T>
   T* get() {
     if (is<T>())
-      return &value_.template get(DecayedTypeTag<T>{});
+      return &value_.get(DecayedTypeTag<T>{});
     else
       return nullptr;
   }
   template <typename T>
   const T* get() const {
     if (is<T>())
-      return &value_.template get(DecayedTypeTag<T>{});
+      return &value_.get(DecayedTypeTag<T>{});
     else
       return nullptr;
   }
   template <std::size_t I>
   TypeForIndex<I>* get() {
     if (is<TypeForIndex<I>>())
-      return &value_.template get(TypeTagForIndex<I>{});
+      return &value_.get(TypeTagForIndex<I>{});
     else
       return nullptr;
   }
   template <std::size_t I>
   const TypeForIndex<I>* get() const {
     if (is<TypeForIndex<I>>())
-      return &value_.template get(TypeTagForIndex<I>{});
+      return &value_.get(TypeTagForIndex<I>{});
     else
       return nullptr;
   }
@@ -602,7 +602,7 @@ class Variant {
   // resulting type.
   template <typename... Args>
   void Construct(Args&&... args) {
-    index_ = value_.template Construct(std::forward<Args>(args)...);
+    index_ = value_.Construct(std::forward<Args>(args)...);
   }
   void Construct(EmptyVariant) {}
 
@@ -619,14 +619,14 @@ class Variant {
   // multiple element types.
   template <typename T, typename U>
   void Assign(TypeTag<T>, U&& value) {
-    if (!value_.template Assign(TypeTag<T>{}, index_, std::forward<U>(value))) {
+    if (!value_.Assign(TypeTag<T>{}, index_, std::forward<U>(value))) {
       Destruct();
       Construct(TypeTag<T>{}, std::forward<U>(value));
     }
   }
   template <typename T>
   void Assign(T&& value) {
-    if (!value_.template Assign(index_, std::forward<T>(value))) {
+    if (!value_.Assign(index_, std::forward<T>(value))) {
       Destruct();
       Construct(std::forward<T>(value));
     }
