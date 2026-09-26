@@ -51,6 +51,7 @@
 #include <time.h>
 #include <unistd.h>
 
+#include <android-base/properties.h>
 #include <log/log.h>
 #include <utils/Trace.h>
 #include <powermanager/PowerManager.h>
@@ -65,7 +66,9 @@ namespace android {
 
 // Default input dispatching timeout if there is no focused application or paused window
 // from which to determine an appropriate dispatching timeout.
-const nsecs_t DEFAULT_INPUT_DISPATCHING_TIMEOUT = 5000 * 1000000LL; // 5 sec
+// 5 s, scaled by ro.hw_timeout_multiplier.
+const nsecs_t DEFAULT_INPUT_DISPATCHING_TIMEOUT =
+        5000 * 1000000LL * android::base::HwTimeoutMultiplier();
 
 // Amount of time to allow for all pending events to be processed when an app switch
 // key is on the way.  This is used to preempt input dispatch and drop input events
