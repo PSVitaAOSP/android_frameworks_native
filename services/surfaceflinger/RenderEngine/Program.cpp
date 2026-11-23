@@ -54,8 +54,14 @@ Program::Program(const ProgramCache::Key& /*needs*/, const char* vertex, const c
         glDeleteProgram(programId);
     } else {
         mProgram = programId;
-        mVertexShader = vertexId;
-        mFragmentShader = fragmentId;
+        // The linked program is all that is used from here on. A driver keeps
+        // what it compiled for a shader object as long as the object exists.
+        glDetachShader(programId, vertexId);
+        glDetachShader(programId, fragmentId);
+        glDeleteShader(vertexId);
+        glDeleteShader(fragmentId);
+        mVertexShader = 0;
+        mFragmentShader = 0;
         mInitialized = true;
 
         mColorMatrixLoc = glGetUniformLocation(programId, "colorMatrix");

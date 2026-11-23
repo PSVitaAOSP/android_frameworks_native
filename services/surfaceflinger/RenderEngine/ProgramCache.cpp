@@ -113,6 +113,8 @@ void ProgramCache::primeCache() {
     nsecs_t timeAfter = systemTime();
     float compileTimeMs = static_cast<float>(timeAfter - timeBefore) / 1.0E6;
     ALOGD("shader cache generated - %u shaders in %f ms\n", shaderCount, compileTimeMs);
+    // nothing more is compiled until a new combination shows up
+    glReleaseShaderCompiler();
 }
 
 ProgramCache::Key ProgramCache::computeKey(const Description& description) {
@@ -282,6 +284,7 @@ void ProgramCache::useProgram(const Description& description) {
         nsecs_t time = -systemTime();
         program = generateProgram(needs);
         mCache.add(needs, program);
+        glReleaseShaderCompiler();
         time += systemTime();
 
         //ALOGD(">>> generated new program: needs=%08X, time=%u ms (%d programs)",
