@@ -406,6 +406,13 @@ void binder_loop(struct binder_state *bs, binder_handler func)
 
         res = ioctl(bs->fd, BINDER_WRITE_READ, &bwr);
 
+        /*
+         * Kernels since 5.13 end an interrupted wait with EINTR, the freezer's too (a
+         * suspend): wait again, as libbinder does.
+         */
+        if (res < 0 && errno == EINTR)
+            continue;
+
         if (res < 0) {
             ALOGE("binder_loop: ioctl failed (%s)\n", strerror(errno));
             break;
