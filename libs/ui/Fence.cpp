@@ -121,11 +121,8 @@ nsecs_t Fence::getSignalTime() const {
         return SIGNAL_TIME_INVALID;
     }
     if (finfo->status != 1) {
-        const int status = finfo->status;
-        ALOGE_IF(status < 0, "%s: the fence holds an error: <%d> for fd: <%d>", __func__,
-                 status, mFenceFd);
         sync_fence_info_free(finfo);
-        return status < 0 ? SIGNAL_TIME_INVALID : SIGNAL_TIME_PENDING;
+        return SIGNAL_TIME_PENDING;
     }
 
     struct sync_pt_info* pinfo = NULL;
