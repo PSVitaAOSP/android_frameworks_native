@@ -2686,6 +2686,14 @@ bool SurfaceFlinger::doComposeSurfaces(
                 mRenderEngine->setScissor(scissor.left, height - scissor.bottom,
                         scissor.getWidth(), scissor.getHeight());
             }
+        } else if (!hasDeviceComposition) {
+            const Rect bounds(displayDevice->getBounds());
+            const Rect dirtyBounds(dirty.getBounds());
+            if (!dirtyBounds.isEmpty() && dirtyBounds != bounds) {
+                const uint32_t height = displayDevice->getHeight();
+                mRenderEngine->setScissor(dirtyBounds.left, height - dirtyBounds.bottom,
+                        dirtyBounds.getWidth(), dirtyBounds.getHeight());
+            }
         }
     }
 
