@@ -181,7 +181,7 @@ SurfaceFlinger::SurfaceFlinger()
 
     // Hardcoded for PS Vita so android.hardware.configstore@1.0-service can be omitted.
     vsyncPhaseOffsetNs = 2000000;
-    sfVsyncPhaseOffsetNs = 6000000;
+    sfVsyncPhaseOffsetNs = 9000000;
     hasSyncFramework = true;
     useContextPriority = false;
     dispSyncPresentTimeOffset = 0;
