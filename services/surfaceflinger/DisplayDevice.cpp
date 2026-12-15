@@ -154,6 +154,15 @@ DisplayDevice::DisplayDevice(
     mConfig = config;
     mDisplay = display;
     mSurface = eglSurface;
+#ifdef EGL_KHR_partial_update
+    {
+        const char* exts = eglQueryString(display, EGL_EXTENSIONS);
+        if (exts && strstr(exts, "EGL_KHR_partial_update") &&
+                strstr(exts, "EGL_EXT_buffer_age")) {
+            mHasPartialUpdate = true;
+        }
+    }
+#endif
 #ifndef USE_HWC2
     mFormat = format;
 #endif
@@ -381,6 +390,58 @@ void DisplayDevice::setViewportAndProjection() const {
     Rect sourceCrop(0, 0, w, h);
     mFlinger->getRenderEngine().setViewportAndProjection(w, h, sourceCrop, h,
         false, Transform::ROT_0);
+}
+
+void DisplayDevice::accumulateSkippedClientDirty() const {
+    mPendingClientDirty.orSelf(mFrameDirty);
+}
+
+void DisplayDevice::invalidateClientDamageHistory() const {
+    mPendingClientDirty.set(bounds());
+}
+
+Region DisplayDevice::computeAndSetClientDamage() const {
+    Region frameDirty(mFrameDirty);
+    frameDirty.orSelf(mPendingClientDirty);
+    mPendingClientDirty.clear();
+    frameDirty.andSelf(bounds());
+
+    // Record this frame's dirty region in the ring buffer.
+    const size_t prevCount = mDamageHistoryCount;
+    const size_t curSlot = mDamageHistoryIndex;
+    mDamageHistory[curSlot] = frameDirty;
+    mDamageHistoryIndex = (curSlot + 1) % kDamageHistorySize;
+    if (mDamageHistoryCount < kDamageHistorySize) {
+        mDamageHistoryCount++;
+    }
+
+#ifdef EGL_KHR_partial_update
+    if (mHasPartialUpdate && mType == DISPLAY_PRIMARY) {
+        EGLint bufferAge = 0;
+        if (eglQuerySurface(mDisplay, mSurface, EGL_BUFFER_AGE_EXT, &bufferAge) &&
+                bufferAge >= 1 && static_cast<size_t>(bufferAge) <= prevCount + 1 &&
+                static_cast<size_t>(bufferAge) <= kDamageHistorySize) {
+            Region damage(frameDirty);
+            for (EGLint i = 1; i < bufferAge; i++) {
+                size_t idx = (curSlot + kDamageHistorySize - i) % kDamageHistorySize;
+                damage.orSelf(mDamageHistory[idx]);
+            }
+            damage.andSelf(bounds());
+            if (!damage.isEmpty()) {
+                const Rect b(damage.getBounds());
+                EGLint rect[4] = {
+                    b.left,
+                    mDisplayHeight - b.bottom,
+                    b.getWidth(),
+                    b.getHeight(),
+                };
+                eglSetDamageRegionKHR(mDisplay, mSurface, rect, 1);
+                return damage;
+            }
+        }
+    }
+#endif
+    return Region(bounds());
 }
 
 const sp<Fence>& DisplayDevice::getClientTargetAcquireFence() const {

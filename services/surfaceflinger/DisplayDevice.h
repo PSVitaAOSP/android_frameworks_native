@@ -177,6 +177,10 @@ public:
 
     EGLBoolean makeCurrent(EGLDisplay dpy, EGLContext ctx) const;
     void setViewportAndProjection() const;
+    void setFrameDirty(const Region& dirty) const { mFrameDirty = dirty; }
+    Region computeAndSetClientDamage() const;
+    void accumulateSkippedClientDirty() const;
+    void invalidateClientDamageHistory() const;
 
     const sp<Fence>& getClientTargetAcquireFence() const;
 
@@ -231,6 +235,13 @@ private:
 #endif
     uint32_t        mFlags;
     mutable uint32_t mPageFlipCount;
+    static constexpr size_t kDamageHistorySize = 4;
+    mutable Region  mDamageHistory[kDamageHistorySize];
+    mutable size_t  mDamageHistoryIndex = 0;
+    mutable size_t  mDamageHistoryCount = 0;
+    mutable Region  mPendingClientDirty;
+    mutable Region  mFrameDirty;
+    bool            mHasPartialUpdate = false;
     String8         mDisplayName;
     bool            mIsSecure;
 

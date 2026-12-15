@@ -2560,6 +2560,7 @@ void SurfaceFlinger::doDisplayComposition(
     ALOGV("doDisplayComposition");
 
     Region dirtyRegion(inDirtyRegion);
+    displayDevice->setFrameDirty(inDirtyRegion);
 
     // compute the invalid region
     displayDevice->swapRegion.orSelf(dirtyRegion);
@@ -2594,11 +2595,12 @@ void SurfaceFlinger::doDisplayComposition(
 }
 
 bool SurfaceFlinger::doComposeSurfaces(
-        const sp<const DisplayDevice>& displayDevice, const Region& dirty)
+        const sp<const DisplayDevice>& displayDevice, const Region& inDirty)
 {
     ALOGV("doComposeSurfaces");
 
     const auto hwcId = displayDevice->getHwcDisplayId();
+    Region dirty(inDirty);
 
     mat4 oldColorMatrix;
     const bool applyColorMatrix = !mHwc->hasDeviceComposition(hwcId) &&
@@ -2609,7 +2611,9 @@ bool SurfaceFlinger::doComposeSurfaces(
     }
 
     bool hasClientComposition = mHwc->hasClientComposition(hwcId);
-    if (hasClientComposition) {
+    if (!hasClientComposition) {
+        displayDevice->accumulateSkippedClientDirty();
+    } else {
         ALOGV("hasClientComposition");
 
 #ifdef USE_HWC2
@@ -2632,6 +2636,11 @@ bool SurfaceFlinger::doComposeSurfaces(
 
         // Never touch the framebuffer if we don't have any framebuffer layers
         const bool hasDeviceComposition = mHwc->hasDeviceComposition(hwcId);
+        if (!hasDeviceComposition) {
+            dirty = displayDevice->computeAndSetClientDamage();
+        } else {
+            displayDevice->invalidateClientDamageHistory();
+        }
         if (hasDeviceComposition) {
             // when using overlays, we assume a fully transparent framebuffer
             // NOTE: we could reduce how much we need to clear, for instance
