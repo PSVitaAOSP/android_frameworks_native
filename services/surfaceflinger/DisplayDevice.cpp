@@ -159,6 +159,7 @@ DisplayDevice::DisplayDevice(
         const char* exts = eglQueryString(display, EGL_EXTENSIONS);
         if (exts && strstr(exts, "EGL_KHR_partial_update") &&
                 strstr(exts, "EGL_EXT_buffer_age")) {
+            eglSurfaceAttrib(display, eglSurface, EGL_SWAP_BEHAVIOR, EGL_BUFFER_DESTROYED);
             mHasPartialUpdate = true;
         }
     }
