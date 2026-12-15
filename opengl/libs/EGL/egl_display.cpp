@@ -199,9 +199,8 @@ EGLBoolean egl_display_t::initialize(EGLint *major, EGLint *minor) {
 
         mExtensionString = gBuiltinExtensionString;
 
-        bool wideColorBoardConfig =
-                getBool<ISurfaceFlingerConfigs, &ISurfaceFlingerConfigs::hasWideColorDisplay>(
-                        false);
+        // PS Vita does not have a wide-color display; skip configstore IPC.
+        bool wideColorBoardConfig = false;
 
         // Add wide-color extensions if device can support wide-color
         if (wideColorBoardConfig) {

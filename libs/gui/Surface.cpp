@@ -330,9 +330,8 @@ status_t Surface::getWideColorSupport(bool* supported) {
     if (err)
         return err;
 
-    bool wideColorBoardConfig =
-        getBool<ISurfaceFlingerConfigs,
-                &ISurfaceFlingerConfigs::hasWideColorDisplay>(false);
+    // PS Vita does not have a wide-color display; skip configstore IPC.
+    bool wideColorBoardConfig = false;
 
     *supported = false;
     for (android_color_mode_t colorMode : colorModes) {

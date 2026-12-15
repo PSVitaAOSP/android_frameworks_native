@@ -58,13 +58,7 @@ static status_t startHidlServices() {
 
     status_t err;
 
-    if (getBool<ISurfaceFlingerConfigs,
-            &ISurfaceFlingerConfigs::startGraphicsAllocatorService>(false)) {
-        err = startGraphicsAllocatorService();
-        if (err != OK) {
-           return err;
-        }
-    }
+    // startGraphicsAllocatorService is false on PS Vita; skip configstore IPC.
 
     sp<IDisplayService> displayservice = new DisplayService();
     err = displayservice->registerAsService();
